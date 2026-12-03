@@ -41,6 +41,77 @@ The Python program uses only the standard library; no pip packages are required.
 
 This project has no separate application configuration file. Its own settings are the CLI arguments documented below; `--configdir` points to the external Sanoid configuration. The included `datasets_file` and `snapshot_ignore_file.example` are the project-specific input examples/templates.
 
+## Download the executable
+
+The Next branch includes [the Linux x86-64 executable](https://github.com/D4rk-5ky/zfs-snapshots-checker/raw/refs/heads/zfs-snapshot-checker-Next/bin/zfs-snapshots-checker-linux-x86_64). Download it together with [SHA256SUMS](https://github.com/D4rk-5ky/zfs-snapshots-checker/raw/refs/heads/zfs-snapshot-checker-Next/bin/SHA256SUMS), place both in the same directory, then run:
+
+```bash
+sha256sum --check SHA256SUMS
+chmod +x zfs-snapshots-checker-linux-x86_64
+./zfs-snapshots-checker-linux-x86_64 --version
+./zfs-snapshots-checker-linux-x86_64 --help
+./zfs-snapshots-checker-linux-x86_64 DATASET_FILE --configdir /etc/sanoid
+```
+
+The executable bundles Python and the application. You still need the host's `zfs` command, your Sanoid configuration, and a private dataset list. It accepts the same flags and has the same safety behavior as the Python entry point. The supplied `datasets_file` has only comments; add your own dataset entries to a private copy before use.
+
+The supplied binary was built on **Ubuntu 26.04, Linux x86-64, glibc 2.43**, using Python 3.14.4. It was checked on that environment; compatibility with older glibc systems is not claimed. For older Linux distributions or ARM64 machines, rebuild on the intended platform or run the Python source. A PyInstaller binary is specific to its build OS/architecture and does not bundle glibc. See [PyInstaller's Linux compatibility guidance](https://pyinstaller.org/en/stable/usage.html#making-gnu-linux-apps-forward-compatible).
+
+A one-file executable extracts bundled libraries to a temporary directory while running. That filesystem must allow executable mappings; on a system with a `noexec` temporary mount, set `TMPDIR` to an appropriate private directory on an executable filesystem.
+
+## Build with a Python 3 virtual environment
+
+Run these commands from the repository root on Linux. Use Python **3.10 or newer** for the pinned build dependencies (tested with Python 3.14.4). The Python source can still be run separately as described above.
+
+Install your distribution's Python venv/pip support, `binutils` (`objdump` and `objcopy`), and the package providing `ldd`. On Debian/Ubuntu, for example:
+
+```bash
+sudo apt install python3 python3-venv python3-pip binutils libc-bin
+```
+
+Create and activate a private build environment, then install the complete pinned build dependency set:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r dependencies.txt
+python -m pip check
+```
+
+`dependencies.txt` contains PyInstaller and its Linux build dependencies. The application's own imports use only the Python standard library. ZFS and Sanoid are host-level requirements and are not pip packages.
+
+Build a single executable from the source. This command bundles the Python program; it does not bundle dataset inventories, generated cleanup scripts, the venv directory, or the Git repository:
+
+```bash
+mkdir -p build/spec
+PYINSTALLER_CONFIG_DIR="$PWD/build/pyinstaller-cache" python -m PyInstaller \
+  --clean --noconfirm --onefile --noupx \
+  --name "zfs-snapshots-checker-linux-$(uname -m)" \
+  --distpath dist --workpath build/pyinstaller --specpath build/spec \
+  zfs-snapshots-checker.py
+```
+
+Check the result and copy only the finished executable into the tracked download directory:
+
+```bash
+binary="zfs-snapshots-checker-linux-$(uname -m)"
+"./dist/$binary" --version
+"./dist/$binary" --help
+mkdir -p bin
+install -m 755 "dist/$binary" "bin/$binary"
+(cd bin && sha256sum "$binary" > SHA256SUMS)
+deactivate
+```
+
+For the checked-in x86-64 download, `bin/SHA256SUMS` records its checksum. When replacing that download, refresh and verify it:
+
+```bash
+(cd bin && sha256sum zfs-snapshots-checker-linux-x86_64 > SHA256SUMS)
+(cd bin && sha256sum --check SHA256SUMS)
+```
+
+Review changes before committing. `.venv/`, `venv/`, `env/`, `build/`, `dist/`, generated `.spec` files, and Python/test caches are ignored. The finished `bin/` executable and checksum are intentionally tracked. Build on the oldest Linux/glibc version you intend to support; build separately for each architecture. For build provenance and verification scope, see [bin/BUILD.md](bin/BUILD.md).
+
 ## Dataset file
 
 The required positional argument is a text file containing one ZFS dataset per line. Blank lines and lines beginning with `#` are ignored.

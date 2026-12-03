@@ -2,9 +2,20 @@
 
 This project uses three-part versions and increments each created release by exactly `0.0.1`. After `x.y.99`, the next release rolls over to `x.(y+1).0`; for example, `0.0.99` becomes `0.1.0` rather than `0.0.100`.
 
-## 2.4.3
+## 2.4.4
 
 Current release.
+
+- Added a Python 3 venv/PyInstaller build workflow and pinned build dependencies in `dependencies.txt`.
+- Added the Linux x86-64 executable in `bin/`, with its SHA-256 checksum and build platform details.
+- Ignored local virtual environments, temporary build/dist/spec files, and Python/test caches.
+- Documented building, verifying, downloading, and running the executable, including external ZFS/Sanoid requirements and Linux compatibility limits.
+- Updated `commented_code_map.md` for the build and verification commands.
+- Incremented the shared application version to `2.4.4`; snapshot analysis and destroy-script safety behavior are unchanged.
+
+## 2.4.3
+
+Previous release.
 
 Code changes:
 
