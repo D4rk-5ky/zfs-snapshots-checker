@@ -19,7 +19,7 @@ SANOID_REGEX = re.compile(
 
 SNAP_TYPES = ("frequently", "hourly", "daily", "weekly", "monthly", "yearly")
 
-VERSION = "2.4.3"
+VERSION = "2.4.4"
 
 
 @dataclass

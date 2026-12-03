@@ -1,0 +1,14 @@
+# Local Python virtual environments
+.venv/
+venv/
+env/
+
+# Temporary PyInstaller output (only bin/ holds published binaries)
+/build/
+/dist/
+*.spec
+
+# Python and test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/

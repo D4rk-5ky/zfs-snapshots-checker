@@ -98,3 +98,23 @@ python3 zfs-snapshots-checker.py DATASET_FILE --configdir DIR [OPTIONS]
 ## Top-level execution
 
 `if __name__ == "__main__": sys.exit(main())` makes the file directly executable as a CLI and propagates `main()`'s status code to the shell.
+
+
+## Executable build and distribution
+
+The application functions and CLI behavior are unchanged in 2.4.4. `dependencies.txt` pins the build tools; there are no third-party runtime Python dependencies.
+
+| Command / file | What it does and why |
+| --- | --- |
+| `python3 -m venv .venv` and `. .venv/bin/activate` | Create/select an isolated interpreter for build dependencies. |
+| `python -m pip install -r dependencies.txt` / `python -m pip check` | Install the pinned Linux build toolchain and check dependency consistency. |
+| `python -m PyInstaller --onefile --noupx ... zfs-snapshots-checker.py` | Freeze the Python entry point into one OS/architecture-specific executable; temporary analysis/spec files go to `build/`, output goes to `dist/`. No input dataset/config files are added. |
+| `PYINSTALLER_CONFIG_DIR` | Keeps PyInstaller's build cache under the ignored `build/` directory. |
+| Binary `--help` and `--version` | Exercise bundled startup and parser metadata without calling ZFS. |
+| `install -m 755` | Copies only the finished program into tracked `bin/` with executable permissions. |
+| `sha256sum` / `sha256sum --check` | Record and verify the downloadable file's checksum. |
+| `deactivate` | Leave the build venv. |
+| `.gitignore` | Excludes venvs, build/dist/spec artifacts, and Python/test caches while allowing finished `bin/` downloads. |
+| `bin/BUILD.md` | Records the published binary's platform, source version, build tool versions, and validation limits. |
+
+The frozen program still invokes the external host `zfs` CLI and reads user-supplied dataset/Sanoid files. It does not execute generated destroy scripts.
